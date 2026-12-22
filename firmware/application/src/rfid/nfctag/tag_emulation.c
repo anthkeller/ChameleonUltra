@@ -10,6 +10,7 @@
 #include "nfc_14a_4.h"
 #include "nfc_desfire.h"
 #include "nfc_mfplus.h"
+#include "nfc_st25ta.h"
 #include "nfc_seos.h"
 #include "rgb_marquee.h"
 #include "tag_persistence.h"
@@ -133,6 +134,8 @@ static tag_base_handler_map_t tag_base_map[] = {
     {TAG_SENSE_HF, TAG_TYPE_MIFARE_PLUS, nfc_tag_mfplus_data_loadcb,   nfc_tag_mfplus_data_savecb,   nfc_tag_mfplus_data_factory,   &m_tag_data_hf},
     // DESFire emulation
     {TAG_SENSE_HF, TAG_TYPE_DESFIRE,     nfc_tag_desfire_data_loadcb,  nfc_tag_desfire_data_savecb,  nfc_tag_desfire_data_factory,  &m_tag_data_hf},
+    // ST25TA / Type 4 NDEF emulation
+    {TAG_SENSE_HF, TAG_TYPE_ST25TA,      nfc_tag_st25ta_data_loadcb,   nfc_tag_st25ta_data_savecb,   nfc_tag_st25ta_data_factory,   &m_tag_data_hf},
     // ISO14443-4 T=CL emulation
     {TAG_SENSE_HF, TAG_TYPE_HF14A_4,     nfc_tag_14a_4_data_loadcb,    nfc_tag_14a_4_data_savecb,    nfc_tag_14a_4_data_factory,    &m_tag_data_hf},
     {TAG_SENSE_HF, TAG_TYPE_SEOS,        nfc_tag_seos_data_loadcb,     nfc_tag_seos_data_savecb,     nfc_tag_seos_data_factory,     &m_tag_data_hf},

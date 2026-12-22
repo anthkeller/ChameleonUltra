@@ -2379,6 +2379,357 @@ class ChameleonCMD:
         payload = auth + privenc + privmac
         return self.device.send_cmd_sync(Command.SEOS_WRITE_EMU_KEYS, payload)
 
+    # ------------------------------------------------------------------
+    # Wave 1-3 LF protocols (Pyramid emu, FDX-B, AWID, SecuraKey,
+    # Gallagher, Presco, Visa2000, Noralsy, Keri, NexWatch)
+    # ------------------------------------------------------------------
+
+    def _lf_raw_scan(self, cmd: Command, expected_len: int, timeout: int = 5):
+        resp = self.device.send_cmd_sync(cmd, timeout=timeout)
+        if resp.status == Status.LF_TAG_OK:
+            resp.parsed = resp.data[:expected_len]
+        return resp
+
+    def _lf_raw_write_t55xx(
+        self,
+        cmd: Command,
+        name: str,
+        id_bytes: bytes,
+        expected_len: int,
+        password: bytes | None = None,
+        current_password: bytes | None = None,
+    ):
+        if len(id_bytes) != expected_len:
+            raise ValueError(f"The {name} id bytes length must equal {expected_len}")
+        data = id_bytes + self._t55xx_key_tail(password, current_password)
+        return self.device.send_cmd_sync(cmd, data)
+
+    def _lf_raw_set_emu_id(self, cmd: Command, name: str, id_bytes: bytes, expected_len: int):
+        if len(id_bytes) != expected_len:
+            raise ValueError(f"The {name} id bytes length must equal {expected_len}")
+        return self.device.send_cmd_sync(cmd, id_bytes)
+
+    def _lf_raw_get_emu_id(self, cmd: Command, expected_len: int):
+        resp = self.device.send_cmd_sync(cmd)
+        if resp.status == Status.SUCCESS:
+            resp.parsed = resp.data[:expected_len]
+        return resp
+
+    @expect_response(Status.SUCCESS)
+    def pyramid_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.PYRAMID_SET_EMU_ID, "Pyramid", id_bytes, 16)
+
+    @expect_response(Status.SUCCESS)
+    def pyramid_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.PYRAMID_GET_EMU_ID, 16)
+
+    @expect_response(Status.LF_TAG_OK)
+    def fdxb_scan(self):
+        return self._lf_raw_scan(Command.FDXB_SCAN, 11)
+
+    @expect_response(Status.LF_TAG_OK)
+    def fdxb_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.FDXB_WRITE_TO_T55XX, "FDX-B", id_bytes, 11, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def fdxb_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.FDXB_SET_EMU_ID, "FDX-B", id_bytes, 11)
+
+    @expect_response(Status.SUCCESS)
+    def fdxb_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.FDXB_GET_EMU_ID, 11)
+
+    @expect_response(Status.LF_TAG_OK)
+    def awid_scan(self):
+        return self._lf_raw_scan(Command.AWID_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def awid_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.AWID_WRITE_TO_T55XX, "AWID", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def awid_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.AWID_SET_EMU_ID, "AWID", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def awid_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.AWID_GET_EMU_ID, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def securakey_scan(self):
+        return self._lf_raw_scan(Command.SECURAKEY_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def securakey_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.SECURAKEY_WRITE_TO_T55XX, "SecuraKey", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def securakey_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.SECURAKEY_SET_EMU_ID, "SecuraKey", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def securakey_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.SECURAKEY_GET_EMU_ID, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def gallagher_scan(self):
+        return self._lf_raw_scan(Command.GALLAGHER_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def gallagher_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.GALLAGHER_WRITE_TO_T55XX, "Gallagher", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def gallagher_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.GALLAGHER_SET_EMU_ID, "Gallagher", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def gallagher_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.GALLAGHER_GET_EMU_ID, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def presco_scan(self):
+        return self._lf_raw_scan(Command.PRESCO_SCAN, 16)
+
+    @expect_response(Status.LF_TAG_OK)
+    def presco_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.PRESCO_WRITE_TO_T55XX, "Presco", id_bytes, 16, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def presco_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.PRESCO_SET_EMU_ID, "Presco", id_bytes, 16)
+
+    @expect_response(Status.SUCCESS)
+    def presco_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.PRESCO_GET_EMU_ID, 16)
+
+    @expect_response(Status.LF_TAG_OK)
+    def visa2000_scan(self):
+        return self._lf_raw_scan(Command.VISA2000_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def visa2000_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.VISA2000_WRITE_TO_T55XX, "Visa2000", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def visa2000_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.VISA2000_SET_EMU_ID, "Visa2000", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def visa2000_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.VISA2000_GET_EMU_ID, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def noralsy_scan(self):
+        return self._lf_raw_scan(Command.NORALSY_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def noralsy_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.NORALSY_WRITE_TO_T55XX, "Noralsy", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def noralsy_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.NORALSY_SET_EMU_ID, "Noralsy", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def noralsy_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.NORALSY_GET_EMU_ID, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def keri_scan(self):
+        return self._lf_raw_scan(Command.KERI_SCAN, 8)
+
+    @expect_response(Status.LF_TAG_OK)
+    def keri_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.KERI_WRITE_TO_T55XX, "Keri", id_bytes, 8, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def keri_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.KERI_SET_EMU_ID, "Keri", id_bytes, 8)
+
+    @expect_response(Status.SUCCESS)
+    def keri_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.KERI_GET_EMU_ID, 8)
+
+    @expect_response(Status.LF_TAG_OK)
+    def nexwatch_scan(self):
+        return self._lf_raw_scan(Command.NEXWATCH_SCAN, 12)
+
+    @expect_response(Status.LF_TAG_OK)
+    def nexwatch_write_to_t55xx(self, id_bytes: bytes, password=None, current_password=None):
+        return self._lf_raw_write_t55xx(Command.NEXWATCH_WRITE_TO_T55XX, "NexWatch", id_bytes, 12, password, current_password)
+
+    @expect_response(Status.SUCCESS)
+    def nexwatch_set_emu_id(self, id_bytes: bytes):
+        return self._lf_raw_set_emu_id(Command.NEXWATCH_SET_EMU_ID, "NexWatch", id_bytes, 12)
+
+    @expect_response(Status.SUCCESS)
+    def nexwatch_get_emu_id(self):
+        return self._lf_raw_get_emu_id(Command.NEXWATCH_GET_EMU_ID, 12)
+
+    # ------------------------------------------------------------------
+    # Wave 2-4 HF emulators (DESFire, MIFARE Plus, ST25TA NFC Type 4)
+    # ------------------------------------------------------------------
+
+    @expect_response(Status.SUCCESS)
+    def desfire_get_version(self):
+        resp = self.device.send_cmd_sync(Command.DESFIRE_GET_VERSION)
+        if resp.status == Status.SUCCESS:
+            resp.parsed = resp.data
+        return resp
+
+    @expect_response(Status.SUCCESS)
+    def desfire_set_version(self, version: bytes):
+        if len(version) != 28:
+            raise ValueError("DESFire version payload must be 28 bytes")
+        return self.device.send_cmd_sync(Command.DESFIRE_SET_VERSION, version)
+
+    @expect_response(Status.SUCCESS)
+    def desfire_clear_data(self, ks0: int = 0x0F, ks1: int = 0x81):
+        return self.device.send_cmd_sync(
+            Command.DESFIRE_CLEAR_DATA, struct.pack("!BB", ks0 & 0xFF, ks1 & 0xFF)
+        )
+
+    @expect_response(Status.SUCCESS)
+    def desfire_add_app(self, aid: bytes, ks0: int = 0x0F, ks1: int = 0x81):
+        if len(aid) != 3:
+            raise ValueError("DESFire AID must be 3 bytes")
+        return self.device.send_cmd_sync(
+            Command.DESFIRE_ADD_APP, aid + struct.pack("!BB", ks0 & 0xFF, ks1 & 0xFF)
+        )
+
+    @expect_response(Status.SUCCESS)
+    def desfire_add_file(
+        self,
+        aid: bytes,
+        file_id: int,
+        file_type: int,
+        comm_mode: int,
+        ar_low: int,
+        ar_high: int,
+        value: int = 0,
+        data: bytes = b"",
+    ):
+        if len(aid) != 3:
+            raise ValueError("DESFire AID must be 3 bytes")
+        first = data[:200]
+        header = (
+            aid
+            + struct.pack(
+                "<BBBBBi",
+                file_id & 0xFF,
+                file_type & 0xFF,
+                comm_mode & 0xFF,
+                ar_low & 0xFF,
+                ar_high & 0xFF,
+                value,
+            )
+            + first
+        )
+        resp = self.device.send_cmd_sync(Command.DESFIRE_ADD_FILE, header)
+        offset = len(first)
+        while offset < len(data):
+            chunk = data[offset : offset + 200]
+            self.desfire_append_file_data(aid, file_id, chunk)
+            offset += len(chunk)
+        return resp
+
+    @expect_response(Status.SUCCESS)
+    def desfire_append_file_data(self, aid: bytes, file_id: int, chunk: bytes):
+        if len(aid) != 3:
+            raise ValueError("DESFire AID must be 3 bytes")
+        return self.device.send_cmd_sync(
+            Command.DESFIRE_APPEND_FILE_DATA, aid + bytes([file_id & 0xFF]) + chunk
+        )
+
+    @expect_response(Status.SUCCESS)
+    def mfplus_get_config(self):
+        resp = self.device.send_cmd_sync(Command.MFPLUS_GET_CONFIG)
+        if resp.status == Status.SUCCESS and len(resp.data) >= 30:
+            resp.parsed = {
+                "version": resp.data[:28],
+                "security_level": resp.data[28],
+                "block_count": resp.data[29],
+            }
+        return resp
+
+    @expect_response(Status.SUCCESS)
+    def mfplus_set_config(self, version: bytes, security_level: int = 3, block_count: int = 128):
+        if len(version) != 28:
+            raise ValueError("MIFARE Plus version payload must be 28 bytes")
+        return self.device.send_cmd_sync(
+            Command.MFPLUS_SET_CONFIG,
+            version + struct.pack("!BB", security_level & 0xFF, block_count & 0xFF),
+        )
+
+    @expect_response(Status.SUCCESS)
+    def mfplus_set_key(self, key_block_no: int, key: bytes):
+        if len(key) != 16:
+            raise ValueError("MIFARE Plus AES key must be 16 bytes")
+        return self.device.send_cmd_sync(
+            Command.MFPLUS_SET_KEY, struct.pack("<H", key_block_no) + key
+        )
+
+    @expect_response(Status.SUCCESS)
+    def mfplus_set_blocks(self, start_block: int, data: bytes):
+        if len(data) == 0 or len(data) % 16 != 0:
+            raise ValueError("MIFARE Plus block data must be a non-empty multiple of 16 bytes")
+        count = len(data) // 16
+        return self.device.send_cmd_sync(
+            Command.MFPLUS_SET_BLOCKS,
+            struct.pack("!BB", start_block & 0xFF, count & 0xFF) + data,
+        )
+
+    @expect_response(Status.SUCCESS)
+    def mfplus_get_blocks(self, start_block: int, count: int):
+        resp = self.device.send_cmd_sync(
+            Command.MFPLUS_GET_BLOCKS,
+            struct.pack("!BB", start_block & 0xFF, count & 0xFF),
+        )
+        if resp.status == Status.SUCCESS:
+            resp.parsed = resp.data
+        return resp
+
+    def st25ta_get_ndef(self):
+        """Read full NDEF message from active ST25TA slot, returning (ndef_bytes, read_only)."""
+        out = bytearray()
+        offset = 0
+        total_len = 0
+        read_only = False
+        while True:
+            resp = self.device.send_cmd_sync(
+                Command.ST25TA_GET_NDEF, struct.pack("<HH", offset, 240)
+            )
+            if resp.status != Status.SUCCESS or len(resp.data) < 3:
+                return resp
+            total_len = struct.unpack_from("<H", resp.data, 0)[0]
+            read_only = resp.data[2] != 0
+            chunk = resp.data[3:]
+            out.extend(chunk)
+            offset += len(chunk)
+            if not chunk or offset >= total_len:
+                resp.parsed = (bytes(out), read_only)
+                return resp
+
+    @expect_response(Status.SUCCESS)
+    def st25ta_set_ndef(self, ndef_message: bytes, read_only: bool = False):
+        """Write an NDEF message (up to 3582 bytes) to active ST25TA slot."""
+        if len(ndef_message) > 3582:
+            raise ValueError("ST25TA NDEF message exceeds 3582-byte capacity")
+        ro_flag = 1 if read_only else 0
+        if not ndef_message:
+            return self.device.send_cmd_sync(
+                Command.ST25TA_SET_NDEF, struct.pack("<HHB", 0, 0, ro_flag)
+            )
+        offset = 0
+        resp = None
+        while offset < len(ndef_message):
+            chunk = ndef_message[offset : offset + 200]
+            payload = struct.pack("<HHB", offset, len(ndef_message), ro_flag) + chunk
+            resp = self.device.send_cmd_sync(Command.ST25TA_SET_NDEF, payload)
+            offset += len(chunk)
+        return resp
+
 
 def test_fn():
     # connect to chameleon

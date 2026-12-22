@@ -171,6 +171,22 @@ class Command(enum.IntEnum):
     MF1_GET_STRICT_KEY_B_AUTH = 4045
     MF1_SET_STRICT_KEY_B_AUTH = 4046
 
+    DESFIRE_GET_VERSION = 4047
+    DESFIRE_SET_VERSION = 4048
+    DESFIRE_CLEAR_DATA = 4049
+    DESFIRE_ADD_APP = 4050
+    DESFIRE_ADD_FILE = 4051
+    DESFIRE_APPEND_FILE_DATA = 4052
+
+    MFPLUS_GET_CONFIG = 4053
+    MFPLUS_SET_CONFIG = 4054
+    MFPLUS_SET_KEY = 4055
+    MFPLUS_SET_BLOCKS = 4056
+    MFPLUS_GET_BLOCKS = 4057
+
+    ST25TA_GET_NDEF = 4058
+    ST25TA_SET_NDEF = 4059
+
     # ISO14443-4 T=CL emulation
     HF14A_4_APDU_RECV = 6000
     HF14A_4_APDU_SEND = 6001
@@ -197,11 +213,50 @@ class Command(enum.IntEnum):
     PARADOX_GET_EMU_ID = 5015
     INDALA_SET_EMU_ID = 5016
     INDALA_GET_EMU_ID = 5017
+    PYRAMID_SET_EMU_ID = 5018
+    PYRAMID_GET_EMU_ID = 5019
+    FDXB_SET_EMU_ID = 5020
+    FDXB_GET_EMU_ID = 5021
+    AWID_SET_EMU_ID = 5022
+    AWID_GET_EMU_ID = 5023
+    SECURAKEY_SET_EMU_ID = 5024
+    SECURAKEY_GET_EMU_ID = 5025
+    GALLAGHER_SET_EMU_ID = 5026
+    GALLAGHER_GET_EMU_ID = 5027
+    PRESCO_SET_EMU_ID = 5028
+    PRESCO_GET_EMU_ID = 5029
+    VISA2000_SET_EMU_ID = 5030
+    VISA2000_GET_EMU_ID = 5031
+    NORALSY_SET_EMU_ID = 5032
+    NORALSY_GET_EMU_ID = 5033
+    KERI_SET_EMU_ID = 5034
+    KERI_GET_EMU_ID = 5035
+    NEXWATCH_SET_EMU_ID = 5036
+    NEXWATCH_GET_EMU_ID = 5037
+
+    FDXB_SCAN = 3024
+    FDXB_WRITE_TO_T55XX = 3025
     INDALA_SCAN = 3026
     INDALA_WRITE_TO_T55XX = 3027
     EM4X05_SCAN = 3030
     EM4X05_READSNIFF = 3032
     LF_SNIFF = 3031
+    AWID_SCAN = 3037
+    AWID_WRITE_TO_T55XX = 3038
+    SECURAKEY_SCAN = 3039
+    SECURAKEY_WRITE_TO_T55XX = 3040
+    GALLAGHER_SCAN = 3041
+    GALLAGHER_WRITE_TO_T55XX = 3042
+    PRESCO_SCAN = 3043
+    PRESCO_WRITE_TO_T55XX = 3044
+    VISA2000_SCAN = 3045
+    VISA2000_WRITE_TO_T55XX = 3046
+    NORALSY_SCAN = 3047
+    NORALSY_WRITE_TO_T55XX = 3048
+    KERI_SCAN = 3049
+    KERI_WRITE_TO_T55XX = 3050
+    NEXWATCH_SCAN = 3051
+    NEXWATCH_WRITE_TO_T55XX = 3052
 
 
 @enum.unique
@@ -332,27 +387,33 @@ class TagSpecificType(enum.IntEnum):
     EM410X_64 = 103
     EM410X_ELECTRA = 104
     # FDX-B
+    FDXB = 110
     # securakey
+    SecuraKey = 120
     # gallagher
+    Gallagher = 130
     # PAC/Stanley
     PAC = 150
     # Presco
+    Presco = 155
     # Visa2000
+    Visa2000 = 160
     Viking = 170
     # Noralsy
+    Noralsy = 175
     Jablotron = 180
 
     # FSK Tag-Talk-First      200
     HIDProx = 200
     ioProx = 201
     Pyramid = 202
-    # AWID
     Paradox = 203
+    AWID = 204
 
     # PSK Tag-Talk-First      300
     Indala = 300
-    # Keri
-    # NexWatch
+    Keri = 305
+    NexWatch = 308
     IDTECK = 310
 
     # Reader-Talk-First       400
@@ -382,9 +443,12 @@ class TagSpecificType(enum.IntEnum):
     NTAG_210 = 1107
     NTAG_212 = 1108
     # MIFARE Plus series     1200
+    MIFARE_PLUS = 1200
     # DESFire series         1300
+    DESFIRE = 1300
 
     # ST25TA series          2000
+    ST25TA = 2000
 
     # ISO14443-4 T=CL emulation
     HF14A_4 = 3000
@@ -429,6 +493,18 @@ class TagSpecificType(enum.IntEnum):
             return "EM410X/64"
         elif self == TagSpecificType.EM410X_ELECTRA:
             return "EM410X Electra"
+        elif self == TagSpecificType.FDXB:
+            return "FDX-B"
+        elif self == TagSpecificType.SecuraKey:
+            return "SecuraKey"
+        elif self == TagSpecificType.Gallagher:
+            return "Gallagher"
+        elif self == TagSpecificType.Presco:
+            return "Presco"
+        elif self == TagSpecificType.Visa2000:
+            return "Visa2000"
+        elif self == TagSpecificType.Noralsy:
+            return "Noralsy"
         elif self == TagSpecificType.HIDProx:
             return "HIDProx"
         elif self == TagSpecificType.ioProx:
@@ -437,6 +513,8 @@ class TagSpecificType(enum.IntEnum):
             return "Paradox"
         elif self == TagSpecificType.Pyramid:
             return "Farpointe/Pyramid"
+        elif self == TagSpecificType.AWID:
+            return "AWID"
         elif self == TagSpecificType.PAC:
             return "PAC/Stanley"
         elif self == TagSpecificType.Viking:
@@ -447,6 +525,10 @@ class TagSpecificType(enum.IntEnum):
             return "IDTECK"
         elif self == TagSpecificType.Indala:
             return "Indala"
+        elif self == TagSpecificType.Keri:
+            return "Keri"
+        elif self == TagSpecificType.NexWatch:
+            return "NexWatch"
         elif self == TagSpecificType.MIFARE_Mini:
             return "Mifare Mini"
         elif self == TagSpecificType.MIFARE_1024:
@@ -473,6 +555,14 @@ class TagSpecificType(enum.IntEnum):
             return "NTAG 210"
         elif self == TagSpecificType.NTAG_212:
             return "NTAG 212"
+        elif self == TagSpecificType.MIFARE_PLUS:
+            return "MIFARE Plus"
+        elif self == TagSpecificType.DESFIRE:
+            return "MIFARE DESFire"
+        elif self == TagSpecificType.ST25TA:
+            return "ST25TA (NFC Type 4)"
+        elif self == TagSpecificType.HF14A_4:
+            return "ISO14443-4 (T=CL)"
         elif self == TagSpecificType.SEOS:
             return "SEOS"
         elif self < TagSpecificType.OLD_TAG_TYPES_END:

@@ -104,6 +104,7 @@ typedef enum {
     TAG_TYPE_DESFIRE = 1300,
 
     // ST25TA series             2000
+    TAG_TYPE_ST25TA = 2000,
 
     // HF14A-4 series            3000
     TAG_TYPE_HF14A_4 = 3000,
@@ -140,7 +141,7 @@ typedef enum {
         TAG_TYPE_NTAG_216, TAG_TYPE_MF0ICU1, TAG_TYPE_MF0ICU2,        \
         TAG_TYPE_MF0UL11, TAG_TYPE_MF0UL21, TAG_TYPE_NTAG_210,        \
         TAG_TYPE_NTAG_212, TAG_TYPE_MIFARE_PLUS, TAG_TYPE_DESFIRE,    \
-        TAG_TYPE_HF14A_4, TAG_TYPE_SEOS
+        TAG_TYPE_ST25TA, TAG_TYPE_HF14A_4, TAG_TYPE_SEOS
 
 typedef struct {
     tag_specific_type_t tag_hf;

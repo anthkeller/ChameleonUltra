@@ -7753,6 +7753,21 @@ class HWSlotList(DeviceRequiredUnit):
                     print(f"      {'Raw:':40}{color_string((CY, raw.hex().upper()))}")
                     print(f"      {'FC:':40}{color_string((CG, fc))}")
                     print(f"      {'Card:':40}{color_string((CG, cn))}")
+                lf_raw_getters = {
+                    TagSpecificType.Pyramid: self.cmd.pyramid_get_emu_id,
+                    TagSpecificType.FDXB: self.cmd.fdxb_get_emu_id,
+                    TagSpecificType.AWID: self.cmd.awid_get_emu_id,
+                    TagSpecificType.SecuraKey: self.cmd.securakey_get_emu_id,
+                    TagSpecificType.Gallagher: self.cmd.gallagher_get_emu_id,
+                    TagSpecificType.Presco: self.cmd.presco_get_emu_id,
+                    TagSpecificType.Visa2000: self.cmd.visa2000_get_emu_id,
+                    TagSpecificType.Noralsy: self.cmd.noralsy_get_emu_id,
+                    TagSpecificType.Keri: self.cmd.keri_get_emu_id,
+                    TagSpecificType.NexWatch: self.cmd.nexwatch_get_emu_id,
+                }
+                if lf_tag_type in lf_raw_getters:
+                    raw = lf_raw_getters[lf_tag_type]()
+                    print(f"      {'Raw:':40}{color_string((CY, raw.hex().upper()))}")
         if current != selected:
             self.cmd.set_active_slot(selected)
 

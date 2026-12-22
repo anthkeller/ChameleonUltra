@@ -33,6 +33,7 @@ extern void nfc_tag_14a_set_sniff_passive(bool passive);
 #include "nfc_14a_4.h"
 #include "nfc_desfire.h"
 #include "nfc_mfplus.h"
+#include "nfc_st25ta.h"
 
 #define NRF_LOG_MODULE_NAME app_cmd
 #include "nrf_log.h"
@@ -1887,6 +1888,9 @@ static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
         case TAG_TYPE_DESFIRE:
             info = nfc_tag_desfire_get_coll_res();
             break;
+        case TAG_TYPE_ST25TA:
+            info = nfc_tag_st25ta_get_coll_res();
+            break;
         case TAG_TYPE_HF14A_4:
             info = nfc_tag_14a_4_get_coll_res();
             break;
@@ -1912,6 +1916,50 @@ static bool is_active_hf_mfplus(void) {
     tag_slot_specific_type_t tag_types;
     tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
     return tag_types.tag_hf == TAG_TYPE_MIFARE_PLUS;
+}
+
+static bool is_active_hf_st25ta(void) {
+    tag_slot_specific_type_t tag_types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
+    return tag_types.tag_hf == TAG_TYPE_ST25TA;
+}
+
+static data_frame_tx_t *cmd_processor_st25ta_get_ndef(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: offset_le[2] | req_len_le[2] (req_len <= 240) */
+    if (!is_active_hf_st25ta() || length != 4) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint16_t offset  = (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
+    uint16_t req_len = (uint16_t)(data[2] | ((uint16_t)data[3] << 8));
+    if (req_len > 240) req_len = 240;
+
+    uint8_t out[3 + 240];
+    uint16_t total_len = 0;
+    uint8_t read_only = 0;
+    uint16_t actual = 0;
+    if (!nfc_tag_st25ta_read_ndef(offset, req_len, &total_len, &read_only, &out[3], &actual)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    out[0] = (uint8_t)(total_len & 0xFF);
+    out[1] = (uint8_t)((total_len >> 8) & 0xFF);
+    out[2] = read_only;
+    return data_frame_make(cmd, STATUS_SUCCESS, (uint16_t)(3 + actual), out);
+}
+
+static data_frame_tx_t *cmd_processor_st25ta_set_ndef(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: offset_le[2] | total_len_le[2] | read_only[1] | chunk[...] */
+    if (!is_active_hf_st25ta() || length < 5) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint16_t offset    = (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
+    uint16_t total_len = (uint16_t)(data[2] | ((uint16_t)data[3] << 8));
+    uint8_t  read_only = data[4];
+    const uint8_t *chunk = (length > 5) ? &data[5] : NULL;
+    uint16_t chunk_len = (uint16_t)(length - 5);
+    if (!nfc_tag_st25ta_write_ndef(offset, total_len, read_only, chunk, chunk_len)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
 }
 
 static data_frame_tx_t *cmd_processor_mfplus_get_config(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
@@ -3954,6 +4002,8 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_MFPLUS_SET_KEY,                 NULL,                      cmd_processor_mfplus_set_key,                NULL                   },
     {    DATA_CMD_MFPLUS_SET_BLOCKS,              NULL,                      cmd_processor_mfplus_set_blocks,             NULL                   },
     {    DATA_CMD_MFPLUS_GET_BLOCKS,              NULL,                      cmd_processor_mfplus_get_blocks,             NULL                   },
+    {    DATA_CMD_ST25TA_GET_NDEF,                NULL,                      cmd_processor_st25ta_get_ndef,               NULL                   },
+    {    DATA_CMD_ST25TA_SET_NDEF,                NULL,                      cmd_processor_st25ta_set_ndef,               NULL                   },
     {    DATA_CMD_INDALA_SET_EMU_ID,              NULL,                      cmd_processor_indala_set_emu_id,             NULL                   },
     {    DATA_CMD_INDALA_GET_EMU_ID,              NULL,                      cmd_processor_indala_get_emu_id,             NULL                   },
     {    DATA_CMD_PYRAMID_SET_EMU_ID,             NULL,                      cmd_processor_pyramid_set_emu_id,            NULL                   },

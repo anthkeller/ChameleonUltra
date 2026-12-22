@@ -206,6 +206,8 @@
 #define DATA_CMD_MFPLUS_SET_KEY                 (4055)
 #define DATA_CMD_MFPLUS_SET_BLOCKS              (4056)
 #define DATA_CMD_MFPLUS_GET_BLOCKS              (4057)
+#define DATA_CMD_ST25TA_GET_NDEF                (4058)
+#define DATA_CMD_ST25TA_SET_NDEF                (4059)
 //
 // ******************************************************************
 
