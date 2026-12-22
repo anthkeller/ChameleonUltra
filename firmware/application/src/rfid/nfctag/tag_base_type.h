@@ -40,6 +40,7 @@ typedef enum {
     TAG_TYPE_EM410X_64,
     TAG_TYPE_EM410X_ELECTRA,
     // FDX-B
+    TAG_TYPE_FDXB = 110,
     // securakey
     // gallagher
     // PAC/Stanley
@@ -59,6 +60,7 @@ typedef enum {
     TAG_TYPE_FARPOINTE_PYRAMID,
     TAG_TYPE_PARADOX = 203,
     // AWID
+    TAG_TYPE_AWID = 204,
 
     //////// PSK Tag-Talk-First   300
     TAG_TYPE_INDALA = 300,
@@ -91,6 +93,7 @@ typedef enum {
     TAG_TYPE_NTAG_212,
     // MIFARE Plus series        1200
     // DESFire series            1300
+    TAG_TYPE_DESFIRE = 1300,
 
     // ST25TA series             2000
 
@@ -114,7 +117,7 @@ typedef enum {
     }
 
 #define TAG_SPECIFIC_TYPE_LF_VALUES \
-    TAG_TYPE_EM410X, TAG_TYPE_EM410X_ELECTRA, TAG_TYPE_PAC, TAG_TYPE_HID_PROX, TAG_TYPE_IOPROX, TAG_TYPE_FARPOINTE_PYRAMID, TAG_TYPE_PARADOX, TAG_TYPE_VIKING, TAG_TYPE_JABLOTRON, TAG_TYPE_IDTECK, \
+    TAG_TYPE_EM410X, TAG_TYPE_EM410X_ELECTRA, TAG_TYPE_FDXB, TAG_TYPE_PAC, TAG_TYPE_HID_PROX, TAG_TYPE_IOPROX, TAG_TYPE_FARPOINTE_PYRAMID, TAG_TYPE_PARADOX, TAG_TYPE_AWID, TAG_TYPE_VIKING, TAG_TYPE_JABLOTRON, TAG_TYPE_IDTECK, \
     TAG_TYPE_INDALA
 
 // Tag types that use PSK1 modulation for emulation. These require the PWM
@@ -128,7 +131,8 @@ typedef enum {
         TAG_TYPE_MIFARE_4096, TAG_TYPE_NTAG_213, TAG_TYPE_NTAG_215,   \
         TAG_TYPE_NTAG_216, TAG_TYPE_MF0ICU1, TAG_TYPE_MF0ICU2,        \
         TAG_TYPE_MF0UL11, TAG_TYPE_MF0UL21, TAG_TYPE_NTAG_210,        \
-        TAG_TYPE_NTAG_212, TAG_TYPE_HF14A_4, TAG_TYPE_SEOS
+        TAG_TYPE_NTAG_212, TAG_TYPE_DESFIRE, TAG_TYPE_HF14A_4,        \
+        TAG_TYPE_SEOS
 
 typedef struct {
     tag_specific_type_t tag_hf;

@@ -195,6 +195,12 @@
 #define DATA_CMD_SEOS_WRITE_EMU_KEYS            (4044)
 #define DATA_CMD_MF1_GET_STRICT_KEY_B_AUTH      (4045)
 #define DATA_CMD_MF1_SET_STRICT_KEY_B_AUTH      (4046)
+#define DATA_CMD_DESFIRE_GET_VERSION            (4047)
+#define DATA_CMD_DESFIRE_SET_VERSION            (4048)
+#define DATA_CMD_DESFIRE_CLEAR_DATA             (4049)
+#define DATA_CMD_DESFIRE_ADD_APP                (4050)
+#define DATA_CMD_DESFIRE_ADD_FILE               (4051)
+#define DATA_CMD_DESFIRE_APPEND_FILE_DATA       (4052)
 //
 // ******************************************************************
 
@@ -235,6 +241,15 @@
 #define DATA_CMD_INDALA_GET_EMU_ID              (5017)
 #define DATA_CMD_PYRAMID_SET_EMU_ID             (5018)
 #define DATA_CMD_PYRAMID_GET_EMU_ID             (5019)
+#define DATA_CMD_FDXB_SET_EMU_ID                (5020)
+#define DATA_CMD_FDXB_GET_EMU_ID                (5021)
+#define DATA_CMD_AWID_SET_EMU_ID                (5022)
+#define DATA_CMD_AWID_GET_EMU_ID                (5023)
+
+#define DATA_CMD_FDXB_SCAN                      (3024)
+#define DATA_CMD_FDXB_WRITE_TO_T55XX            (3025)
+#define DATA_CMD_AWID_SCAN                      (3037)
+#define DATA_CMD_AWID_WRITE_TO_T55XX            (3038)
 
 #define DATA_CMD_EM4X05_SCAN                    (3030)
 #define DATA_CMD_EM4X05_READSNIFF               (3032)

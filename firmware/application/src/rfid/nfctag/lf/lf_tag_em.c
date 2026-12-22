@@ -10,7 +10,9 @@
 #include "nrf_soc.h"
 #include "nrfx_lpcomp.h"
 #include "nrfx_pwm.h"
+#include "protocols/awid.h"
 #include "protocols/em410x.h"
+#include "protocols/fdxb.h"
 #include "protocols/hidprox.h"
 #include "protocols/idteck.h"
 #include "protocols/indala.h"
@@ -360,6 +362,24 @@ int lf_tag_data_loadcb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
         return LF_INDALA_TAG_ID_SIZE;
     }
 
+    if (type == TAG_TYPE_FDXB && buffer->length >= LF_FDXB_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = fdxb.alloc();
+        m_pwm_seq = fdxb.modulator(codec, buffer->buffer);
+        fdxb.free(codec);
+        NRF_LOG_INFO("load lf fdxb data finish.");
+        return LF_FDXB_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_AWID && buffer->length >= LF_AWID_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = awid.alloc();
+        m_pwm_seq = awid.modulator(codec, buffer->buffer);
+        awid.free(codec);
+        NRF_LOG_INFO("load lf awid data finish.");
+        return LF_AWID_TAG_ID_SIZE;
+    }
+
     NRF_LOG_ERROR("no valid data exists in buffer for tag type: %d.", type);
     return 0;
 }
@@ -553,5 +573,30 @@ int lf_tag_indala_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffe
 /** @brief Indala default frame: 26-bit format, FC 123, card 1337. */
 bool lf_tag_indala_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
     uint8_t tag_id[8] = {0xA0, 0x00, 0x00, 0x00, 0x8F, 0x49, 0xD2, 0xA1};
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_fdxb_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_FDXB ? LF_FDXB_TAG_ID_SIZE : 0;
+}
+
+/** @brief FDX-B default tag: country 999 (test), national ID 123456789012, animal flag=1. */
+bool lf_tag_fdxb_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_FDXB_TAG_ID_SIZE] = {
+        0x14, 0x1A, 0x99, 0xBE, 0xDC, 0xF9, 0x00, 0x80,
+        0x00, 0x00, 0x00,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_awid_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_AWID ? LF_AWID_TAG_ID_SIZE : 0;
+}
+
+/** @brief AWID default 96-bit frame (valid 0x01 preamble + odd-parity nibbles). */
+bool lf_tag_awid_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_AWID_TAG_ID_SIZE] = {
+        0x01, 0x1D, 0xC1, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+    };
     return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
 }

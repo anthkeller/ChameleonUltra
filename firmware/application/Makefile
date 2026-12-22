@@ -30,6 +30,7 @@ SRC_FILES += \
   $(PROJ_DIR)/rfid/nfctag/hf/crypto1_helper.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfc_14a.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfc_14a_4.c \
+  $(PROJ_DIR)/rfid/nfctag/hf/nfc_desfire.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfc_mf1.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfc_mf0_ntag.c \
   $(PROJ_DIR)/rfid/nfctag/hf/nfc_seos.c \
@@ -50,6 +51,8 @@ SRC_FILES += \
   $(PROJ_DIR)/rfid/nfctag/lf/protocols/wiegand.c \
   $(PROJ_DIR)/rfid/nfctag/lf/protocols/idteck.c \
   $(PROJ_DIR)/rfid/nfctag/lf/protocols/pyramid.c \
+  $(PROJ_DIR)/rfid/nfctag/lf/protocols/fdxb.c \
+  $(PROJ_DIR)/rfid/nfctag/lf/protocols/awid.c \
   $(PROJ_DIR)/utils/dataframe.c \
   $(PROJ_DIR)/utils/battery_health.c \
   $(PROJ_DIR)/utils/delayed_reset.c \
@@ -369,6 +372,8 @@ ifeq	(${CURRENT_DEVICE_TYPE}, ${CHAMELEON_ULTRA})
     $(PROJ_DIR)/rfid/reader/lf/lf_pyramid_data.c \
     $(PROJ_DIR)/rfid/reader/lf/lf_indala_data.c \
     $(PROJ_DIR)/rfid/reader/lf/lf_indala_psk.c \
+    $(PROJ_DIR)/rfid/reader/lf/lf_fdxb_data.c \
+    $(PROJ_DIR)/rfid/reader/lf/lf_awid_data.c \
 
   INC_FOLDERS +=\
     ${PROJ_DIR}/rfid/reader/ \

@@ -98,6 +98,18 @@ extern "C" {
     T5577_PSKCF_RF_2 |            \
     (2 << T5577_MAXBLOCK_SHIFT))
 
+// FDX-B: Inverted diphase at RF/32, 4 data blocks (128-bit ISO 11784/11785 frame).
+#define T5577_FDXB_CONFIG (       \
+    T5577_MODULATION_DIPHASE |    \
+    T5577_BITRATE_RF_32 |         \
+    (4 << T5577_MAXBLOCK_SHIFT))
+
+// AWID: FSK2a at RF/50, 3 data blocks (96-bit frame).
+#define T5577_AWID_CONFIG (       \
+    T5577_BITRATE_RF_50 |         \
+    T5577_MODULATION_FSK2a |      \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
 #if defined(PROJECT_CHAMELEON_ULTRA)
 void t55xx_write_data(uint32_t passwd, uint32_t *blks, uint8_t blk_count);
 void t55xx_reset_passwd(uint32_t old_passwd, uint32_t new_passwd);

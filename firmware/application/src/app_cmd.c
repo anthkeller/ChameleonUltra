@@ -31,6 +31,7 @@ extern void nfc_tag_14a_set_tx_sniff_cb(void (*cb)(const uint8_t *, uint16_t));
 extern void nfc_tag_14a_clear_tx_sniff_cb(void);
 extern void nfc_tag_14a_set_sniff_passive(bool passive);
 #include "nfc_14a_4.h"
+#include "nfc_desfire.h"
 
 #define NRF_LOG_MODULE_NAME app_cmd
 #include "nrf_log.h"
@@ -1198,6 +1199,56 @@ static data_frame_tx_t *cmd_processor_indala_write_to_t55xx(uint16_t cmd, uint16
     return data_frame_make(cmd, status, 0, NULL);
 }
 
+static data_frame_tx_t *cmd_processor_fdxb_scan(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    uint8_t card_buffer[LF_FDXB_TAG_ID_SIZE] = {0x00};
+    status = scan_fdxb(card_buffer);
+    if (status != STATUS_LF_TAG_OK) {
+        return data_frame_make(cmd, status, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_LF_TAG_OK, sizeof(card_buffer), card_buffer);
+}
+
+static data_frame_tx_t *cmd_processor_fdxb_write_to_t55xx(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    typedef struct {
+        uint8_t id[LF_FDXB_TAG_ID_SIZE];
+        uint8_t new_key[4];
+        uint8_t old_keys[4];
+    } PACKED payload_t;
+    payload_t *payload = (payload_t *)data;
+    uint8_t old_key_count;
+    bool use_passwd;
+    if (!parse_t55xx_write_keys(data, length, offsetof(payload_t, old_keys), &old_key_count, &use_passwd)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    status = write_fdxb_to_t55xx(payload->id, payload->new_key, payload->old_keys, old_key_count, use_passwd);
+    return data_frame_make(cmd, status, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_awid_scan(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    uint8_t card_buffer[LF_AWID_TAG_ID_SIZE] = {0x00};
+    status = scan_awid(card_buffer);
+    if (status != STATUS_LF_TAG_OK) {
+        return data_frame_make(cmd, status, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_LF_TAG_OK, sizeof(card_buffer), card_buffer);
+}
+
+static data_frame_tx_t *cmd_processor_awid_write_to_t55xx(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    typedef struct {
+        uint8_t id[LF_AWID_TAG_ID_SIZE];
+        uint8_t new_key[4];
+        uint8_t old_keys[4];
+    } PACKED payload_t;
+    payload_t *payload = (payload_t *)data;
+    uint8_t old_key_count;
+    bool use_passwd;
+    if (!parse_t55xx_write_keys(data, length, offsetof(payload_t, old_keys), &old_key_count, &use_passwd)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    status = write_awid_to_t55xx(payload->id, payload->new_key, payload->old_keys, old_key_count, use_passwd);
+    return data_frame_make(cmd, status, 0, NULL);
+}
+
 static data_frame_tx_t *cmd_processor_lf_t55xx_write(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
     typedef struct {
         uint8_t block;    /* block number */
@@ -1704,6 +1755,46 @@ static data_frame_tx_t *cmd_processor_pyramid_get_emu_id(uint16_t cmd, uint16_t 
     return data_frame_make(cmd, STATUS_SUCCESS, LF_PYRAMID_TAG_ID_SIZE, buffer->buffer);
 }
 
+static data_frame_tx_t *cmd_processor_fdxb_set_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (length != LF_FDXB_TAG_ID_SIZE) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(TAG_TYPE_FDXB);
+    memcpy(buffer->buffer, data, LF_FDXB_TAG_ID_SIZE);
+    tag_emulation_load_by_buffer(TAG_TYPE_FDXB, false);
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_fdxb_get_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    tag_slot_specific_type_t tag_types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
+    if (tag_types.tag_lf != TAG_TYPE_FDXB) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(TAG_TYPE_FDXB);
+    return data_frame_make(cmd, STATUS_SUCCESS, LF_FDXB_TAG_ID_SIZE, buffer->buffer);
+}
+
+static data_frame_tx_t *cmd_processor_awid_set_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (length != LF_AWID_TAG_ID_SIZE) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(TAG_TYPE_AWID);
+    memcpy(buffer->buffer, data, LF_AWID_TAG_ID_SIZE);
+    tag_emulation_load_by_buffer(TAG_TYPE_AWID, false);
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_awid_get_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    tag_slot_specific_type_t tag_types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
+    if (tag_types.tag_lf != TAG_TYPE_AWID) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(TAG_TYPE_AWID);
+    return data_frame_make(cmd, STATUS_SUCCESS, LF_AWID_TAG_ID_SIZE, buffer->buffer);
+}
+
 static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
     nfc_tag_14a_coll_res_reference_t *info;
     tag_slot_specific_type_t tag_types;
@@ -1728,6 +1819,9 @@ static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
         case TAG_TYPE_NTAG_216:
             info = nfc_tag_mf0_ntag_get_coll_res();
             break;
+        case TAG_TYPE_DESFIRE:
+            info = nfc_tag_desfire_get_coll_res();
+            break;
         case TAG_TYPE_HF14A_4:
             info = nfc_tag_14a_4_get_coll_res();
             break;
@@ -1741,6 +1835,84 @@ static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
     }
 
     return info;
+}
+
+static bool is_active_hf_desfire(void) {
+    tag_slot_specific_type_t tag_types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
+    return tag_types.tag_hf == TAG_TYPE_DESFIRE;
+}
+
+static data_frame_tx_t *cmd_processor_desfire_get_version(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_desfire()) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t ver[NFC_DESFIRE_VERSION_LEN];
+    if (!nfc_tag_desfire_get_version(ver)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, sizeof(ver), ver);
+}
+
+static data_frame_tx_t *cmd_processor_desfire_set_version(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_desfire() || length != NFC_DESFIRE_VERSION_LEN) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    if (!nfc_tag_desfire_set_version(data)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_desfire_clear_data(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_desfire()) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t ks0 = (length >= 1) ? data[0] : 0x0F;
+    uint8_t ks1 = (length >= 2) ? data[1] : 0x81;
+    if (!nfc_tag_desfire_clear_data(ks0, ks1)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_desfire_add_app(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_desfire() || length < 5) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    if (!nfc_tag_desfire_add_app(data, data[3], data[4])) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_desfire_add_file(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: aid[3] | file_id[1] | file_type[1] | comm_mode[1] | ar_low[1] | ar_high[1] | value_le[4] | data[...] */
+    if (!is_active_hf_desfire() || length < 12) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    int32_t value = (int32_t)((uint32_t)data[8] |
+                              ((uint32_t)data[9] << 8) |
+                              ((uint32_t)data[10] << 16) |
+                              ((uint32_t)data[11] << 24));
+    const uint8_t *file_data = (length > 12) ? &data[12] : NULL;
+    uint16_t file_len = (uint16_t)(length - 12);
+    if (!nfc_tag_desfire_add_file(data, data[3], data[4], data[5], data[6], data[7],
+                                  value, file_data, file_len)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_desfire_append_file_data(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: aid[3] | file_id[1] | chunk[...] */
+    if (!is_active_hf_desfire() || length < 5) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    if (!nfc_tag_desfire_append_file_data(data, data[3], &data[4], (uint16_t)(length - 4))) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
 }
 
 static data_frame_tx_t *cmd_processor_hf14a_get_anti_coll_data(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
@@ -3528,6 +3700,10 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_IDTECK_WRITE_TO_T55XX,        before_reader_run,           cmd_processor_idteck_write_to_t55xx,         NULL                   },
     {    DATA_CMD_INDALA_SCAN,                  before_reader_run,           cmd_processor_indala_scan,                   NULL                   },
     {    DATA_CMD_INDALA_WRITE_TO_T55XX,        before_reader_run,           cmd_processor_indala_write_to_t55xx,         NULL                   },
+    {    DATA_CMD_FDXB_SCAN,                    before_reader_run,           cmd_processor_fdxb_scan,                     NULL                   },
+    {    DATA_CMD_FDXB_WRITE_TO_T55XX,          before_reader_run,           cmd_processor_fdxb_write_to_t55xx,           NULL                   },
+    {    DATA_CMD_AWID_SCAN,                    before_reader_run,           cmd_processor_awid_scan,                     NULL                   },
+    {    DATA_CMD_AWID_WRITE_TO_T55XX,          before_reader_run,           cmd_processor_awid_write_to_t55xx,           NULL                   },
     {    DATA_CMD_LF_T55XX_WRITE,               before_reader_run,           cmd_processor_lf_t55xx_write,                NULL                   },
     {    DATA_CMD_LF_T55XX_WRITE_FEATURES,      NULL,                        cmd_processor_lf_t55xx_write_features,       NULL                   },
     {    DATA_CMD_ADC_GENERIC_READ,             before_reader_run,           cmd_processor_generic_read,                  NULL                   },
@@ -3612,10 +3788,20 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_SEOS_READ_EMU_DATA,             NULL,                      cmd_processor_seos_read_emu_data,            NULL                   },
     {    DATA_CMD_SEOS_WRITE_EMU_DATA,            NULL,                      cmd_processor_seos_write_emu_data,           NULL                   },
     {    DATA_CMD_SEOS_WRITE_EMU_KEYS,            NULL,                      cmd_processor_seos_write_emu_keys,           NULL                   },
+    {    DATA_CMD_DESFIRE_GET_VERSION,            NULL,                      cmd_processor_desfire_get_version,           NULL                   },
+    {    DATA_CMD_DESFIRE_SET_VERSION,            NULL,                      cmd_processor_desfire_set_version,           NULL                   },
+    {    DATA_CMD_DESFIRE_CLEAR_DATA,             NULL,                      cmd_processor_desfire_clear_data,            NULL                   },
+    {    DATA_CMD_DESFIRE_ADD_APP,                NULL,                      cmd_processor_desfire_add_app,               NULL                   },
+    {    DATA_CMD_DESFIRE_ADD_FILE,               NULL,                      cmd_processor_desfire_add_file,              NULL                   },
+    {    DATA_CMD_DESFIRE_APPEND_FILE_DATA,       NULL,                      cmd_processor_desfire_append_file_data,      NULL                   },
     {    DATA_CMD_INDALA_SET_EMU_ID,              NULL,                      cmd_processor_indala_set_emu_id,             NULL                   },
     {    DATA_CMD_INDALA_GET_EMU_ID,              NULL,                      cmd_processor_indala_get_emu_id,             NULL                   },
     {    DATA_CMD_PYRAMID_SET_EMU_ID,             NULL,                      cmd_processor_pyramid_set_emu_id,            NULL                   },
     {    DATA_CMD_PYRAMID_GET_EMU_ID,             NULL,                      cmd_processor_pyramid_get_emu_id,            NULL                   },
+    {    DATA_CMD_FDXB_SET_EMU_ID,                NULL,                      cmd_processor_fdxb_set_emu_id,               NULL                   },
+    {    DATA_CMD_FDXB_GET_EMU_ID,                NULL,                      cmd_processor_fdxb_get_emu_id,               NULL                   },
+    {    DATA_CMD_AWID_SET_EMU_ID,                NULL,                      cmd_processor_awid_set_emu_id,               NULL                   },
+    {    DATA_CMD_AWID_GET_EMU_ID,                NULL,                      cmd_processor_awid_get_emu_id,               NULL                   },
 
     /* ISO14443-4 T=CL emulation */
 #if defined(PROJECT_CHAMELEON_ULTRA)
