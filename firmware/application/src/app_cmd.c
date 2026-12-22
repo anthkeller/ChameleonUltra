@@ -32,6 +32,7 @@ extern void nfc_tag_14a_clear_tx_sniff_cb(void);
 extern void nfc_tag_14a_set_sniff_passive(bool passive);
 #include "nfc_14a_4.h"
 #include "nfc_desfire.h"
+#include "nfc_mfplus.h"
 
 #define NRF_LOG_MODULE_NAME app_cmd
 #include "nrf_log.h"
@@ -1249,6 +1250,39 @@ static data_frame_tx_t *cmd_processor_awid_write_to_t55xx(uint16_t cmd, uint16_t
     return data_frame_make(cmd, status, 0, NULL);
 }
 
+#define DEFINE_LF_SCAN_AND_WRITE_CMD(name, size_const, scan_fn, write_fn)                                \
+static data_frame_tx_t *cmd_processor_##name##_scan(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) { \
+    uint8_t card_buffer[size_const] = {0x00};                                                            \
+    status = scan_fn(card_buffer);                                                                       \
+    if (status != STATUS_LF_TAG_OK) {                                                                    \
+        return data_frame_make(cmd, status, 0, NULL);                                                    \
+    }                                                                                                    \
+    return data_frame_make(cmd, STATUS_LF_TAG_OK, sizeof(card_buffer), card_buffer);                     \
+}                                                                                                        \
+static data_frame_tx_t *cmd_processor_##name##_write_to_t55xx(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) { \
+    typedef struct {                                                                                     \
+        uint8_t id[size_const];                                                                          \
+        uint8_t new_key[4];                                                                              \
+        uint8_t old_keys[4];                                                                             \
+    } PACKED payload_t;                                                                                  \
+    payload_t *payload = (payload_t *)data;                                                              \
+    uint8_t old_key_count;                                                                               \
+    bool use_passwd;                                                                                     \
+    if (!parse_t55xx_write_keys(data, length, offsetof(payload_t, old_keys), &old_key_count, &use_passwd)) { \
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);                                            \
+    }                                                                                                    \
+    status = write_fn(payload->id, payload->new_key, payload->old_keys, old_key_count, use_passwd);      \
+    return data_frame_make(cmd, status, 0, NULL);                                                        \
+}
+
+DEFINE_LF_SCAN_AND_WRITE_CMD(securakey, LF_SECURAKEY_TAG_ID_SIZE, scan_securakey, write_securakey_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(gallagher, LF_GALLAGHER_TAG_ID_SIZE, scan_gallagher, write_gallagher_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(presco,    LF_PRESCO_TAG_ID_SIZE,    scan_presco,    write_presco_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(visa2000,  LF_VISA2000_TAG_ID_SIZE,  scan_visa2000,  write_visa2000_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(noralsy,   LF_NORALSY_TAG_ID_SIZE,   scan_noralsy,   write_noralsy_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(keri,      LF_KERI_TAG_ID_SIZE,      scan_keri,      write_keri_to_t55xx)
+DEFINE_LF_SCAN_AND_WRITE_CMD(nexwatch,  LF_NEXWATCH_TAG_ID_SIZE,  scan_nexwatch,  write_nexwatch_to_t55xx)
+
 static data_frame_tx_t *cmd_processor_lf_t55xx_write(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
     typedef struct {
         uint8_t block;    /* block number */
@@ -1795,6 +1829,34 @@ static data_frame_tx_t *cmd_processor_awid_get_emu_id(uint16_t cmd, uint16_t sta
     return data_frame_make(cmd, STATUS_SUCCESS, LF_AWID_TAG_ID_SIZE, buffer->buffer);
 }
 
+#define DEFINE_LF_EMU_ID_CMDS(name, tag_enum, size_const)                                                        \
+static data_frame_tx_t *cmd_processor_##name##_set_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) { \
+    if (length != (size_const)) {                                                                                \
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);                                                    \
+    }                                                                                                            \
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(tag_enum);                                                \
+    memcpy(buffer->buffer, data, size_const);                                                                    \
+    tag_emulation_load_by_buffer(tag_enum, false);                                                               \
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);                                                        \
+}                                                                                                                \
+static data_frame_tx_t *cmd_processor_##name##_get_emu_id(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) { \
+    tag_slot_specific_type_t tag_types;                                                                          \
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);                              \
+    if (tag_types.tag_lf != (tag_enum)) {                                                                        \
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);                                                    \
+    }                                                                                                            \
+    tag_data_buffer_t *buffer = get_buffer_by_tag_type(tag_enum);                                                \
+    return data_frame_make(cmd, STATUS_SUCCESS, size_const, buffer->buffer);                                     \
+}
+
+DEFINE_LF_EMU_ID_CMDS(securakey, TAG_TYPE_SECURAKEY, LF_SECURAKEY_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(gallagher, TAG_TYPE_GALLAGHER, LF_GALLAGHER_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(presco,    TAG_TYPE_PRESCO,    LF_PRESCO_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(visa2000,  TAG_TYPE_VISA2000,  LF_VISA2000_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(noralsy,   TAG_TYPE_NORALSY,   LF_NORALSY_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(keri,      TAG_TYPE_KERI,      LF_KERI_TAG_ID_SIZE)
+DEFINE_LF_EMU_ID_CMDS(nexwatch,  TAG_TYPE_NEXWATCH,  LF_NEXWATCH_TAG_ID_SIZE)
+
 static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
     nfc_tag_14a_coll_res_reference_t *info;
     tag_slot_specific_type_t tag_types;
@@ -1819,6 +1881,9 @@ static nfc_tag_14a_coll_res_reference_t *get_coll_res_data(bool write) {
         case TAG_TYPE_NTAG_216:
             info = nfc_tag_mf0_ntag_get_coll_res();
             break;
+        case TAG_TYPE_MIFARE_PLUS:
+            info = nfc_tag_mfplus_get_coll_res();
+            break;
         case TAG_TYPE_DESFIRE:
             info = nfc_tag_desfire_get_coll_res();
             break;
@@ -1841,6 +1906,82 @@ static bool is_active_hf_desfire(void) {
     tag_slot_specific_type_t tag_types;
     tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
     return tag_types.tag_hf == TAG_TYPE_DESFIRE;
+}
+
+static bool is_active_hf_mfplus(void) {
+    tag_slot_specific_type_t tag_types;
+    tag_emulation_get_specific_types_by_slot(tag_emulation_get_slot(), &tag_types);
+    return tag_types.tag_hf == TAG_TYPE_MIFARE_PLUS;
+}
+
+static data_frame_tx_t *cmd_processor_mfplus_get_config(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_mfplus()) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t out[NFC_MFPLUS_VERSION_LEN + 2];
+    uint8_t sl = 0;
+    uint8_t block_count = 0;
+    if (!nfc_tag_mfplus_get_config(out, &sl, &block_count)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    out[NFC_MFPLUS_VERSION_LEN] = sl;
+    out[NFC_MFPLUS_VERSION_LEN + 1] = block_count;
+    return data_frame_make(cmd, STATUS_SUCCESS, sizeof(out), out);
+}
+
+static data_frame_tx_t *cmd_processor_mfplus_set_config(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    if (!is_active_hf_mfplus() || length != (NFC_MFPLUS_VERSION_LEN + 2)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    if (!nfc_tag_mfplus_set_config(data, data[NFC_MFPLUS_VERSION_LEN], data[NFC_MFPLUS_VERSION_LEN + 1])) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_mfplus_set_key(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: key_block_no_le[2] | aes128_key[16] */
+    if (!is_active_hf_mfplus() || length != (2 + NFC_MFPLUS_KEY_LEN)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint16_t key_blk = (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
+    if (!nfc_tag_mfplus_set_key(key_blk, &data[2])) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_mfplus_set_blocks(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: start_block[1] | count[1] | blocks[count * 16] */
+    if (!is_active_hf_mfplus() || length < 2) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t start = data[0];
+    uint8_t count = data[1];
+    if (count == 0 || length != (uint16_t)(2 + count * NFC_MFPLUS_BLOCK_LEN)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    if (!nfc_tag_mfplus_set_blocks(start, count, &data[2])) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, 0, NULL);
+}
+
+static data_frame_tx_t *cmd_processor_mfplus_get_blocks(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
+    /* payload: start_block[1] | count[1] (count <= 16 per call = 256 bytes) */
+    if (!is_active_hf_mfplus() || length != 2) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t start = data[0];
+    uint8_t count = data[1];
+    if (count == 0 || count > 16) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    uint8_t buf[16 * NFC_MFPLUS_BLOCK_LEN];
+    if (!nfc_tag_mfplus_get_blocks(start, count, buf)) {
+        return data_frame_make(cmd, STATUS_PAR_ERR, 0, NULL);
+    }
+    return data_frame_make(cmd, STATUS_SUCCESS, (uint16_t)(count * NFC_MFPLUS_BLOCK_LEN), buf);
 }
 
 static data_frame_tx_t *cmd_processor_desfire_get_version(uint16_t cmd, uint16_t status, uint16_t length, uint8_t *data) {
@@ -3704,6 +3845,20 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_FDXB_WRITE_TO_T55XX,          before_reader_run,           cmd_processor_fdxb_write_to_t55xx,           NULL                   },
     {    DATA_CMD_AWID_SCAN,                    before_reader_run,           cmd_processor_awid_scan,                     NULL                   },
     {    DATA_CMD_AWID_WRITE_TO_T55XX,          before_reader_run,           cmd_processor_awid_write_to_t55xx,           NULL                   },
+    {    DATA_CMD_SECURAKEY_SCAN,               before_reader_run,           cmd_processor_securakey_scan,                NULL                   },
+    {    DATA_CMD_SECURAKEY_WRITE_TO_T55XX,     before_reader_run,           cmd_processor_securakey_write_to_t55xx,      NULL                   },
+    {    DATA_CMD_GALLAGHER_SCAN,               before_reader_run,           cmd_processor_gallagher_scan,                NULL                   },
+    {    DATA_CMD_GALLAGHER_WRITE_TO_T55XX,     before_reader_run,           cmd_processor_gallagher_write_to_t55xx,      NULL                   },
+    {    DATA_CMD_PRESCO_SCAN,                  before_reader_run,           cmd_processor_presco_scan,                   NULL                   },
+    {    DATA_CMD_PRESCO_WRITE_TO_T55XX,        before_reader_run,           cmd_processor_presco_write_to_t55xx,         NULL                   },
+    {    DATA_CMD_VISA2000_SCAN,                before_reader_run,           cmd_processor_visa2000_scan,                 NULL                   },
+    {    DATA_CMD_VISA2000_WRITE_TO_T55XX,      before_reader_run,           cmd_processor_visa2000_write_to_t55xx,       NULL                   },
+    {    DATA_CMD_NORALSY_SCAN,                 before_reader_run,           cmd_processor_noralsy_scan,                  NULL                   },
+    {    DATA_CMD_NORALSY_WRITE_TO_T55XX,       before_reader_run,           cmd_processor_noralsy_write_to_t55xx,        NULL                   },
+    {    DATA_CMD_KERI_SCAN,                    before_reader_run,           cmd_processor_keri_scan,                     NULL                   },
+    {    DATA_CMD_KERI_WRITE_TO_T55XX,          before_reader_run,           cmd_processor_keri_write_to_t55xx,           NULL                   },
+    {    DATA_CMD_NEXWATCH_SCAN,                before_reader_run,           cmd_processor_nexwatch_scan,                 NULL                   },
+    {    DATA_CMD_NEXWATCH_WRITE_TO_T55XX,      before_reader_run,           cmd_processor_nexwatch_write_to_t55xx,       NULL                   },
     {    DATA_CMD_LF_T55XX_WRITE,               before_reader_run,           cmd_processor_lf_t55xx_write,                NULL                   },
     {    DATA_CMD_LF_T55XX_WRITE_FEATURES,      NULL,                        cmd_processor_lf_t55xx_write_features,       NULL                   },
     {    DATA_CMD_ADC_GENERIC_READ,             before_reader_run,           cmd_processor_generic_read,                  NULL                   },
@@ -3794,6 +3949,11 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_DESFIRE_ADD_APP,                NULL,                      cmd_processor_desfire_add_app,               NULL                   },
     {    DATA_CMD_DESFIRE_ADD_FILE,               NULL,                      cmd_processor_desfire_add_file,              NULL                   },
     {    DATA_CMD_DESFIRE_APPEND_FILE_DATA,       NULL,                      cmd_processor_desfire_append_file_data,      NULL                   },
+    {    DATA_CMD_MFPLUS_GET_CONFIG,              NULL,                      cmd_processor_mfplus_get_config,             NULL                   },
+    {    DATA_CMD_MFPLUS_SET_CONFIG,              NULL,                      cmd_processor_mfplus_set_config,             NULL                   },
+    {    DATA_CMD_MFPLUS_SET_KEY,                 NULL,                      cmd_processor_mfplus_set_key,                NULL                   },
+    {    DATA_CMD_MFPLUS_SET_BLOCKS,              NULL,                      cmd_processor_mfplus_set_blocks,             NULL                   },
+    {    DATA_CMD_MFPLUS_GET_BLOCKS,              NULL,                      cmd_processor_mfplus_get_blocks,             NULL                   },
     {    DATA_CMD_INDALA_SET_EMU_ID,              NULL,                      cmd_processor_indala_set_emu_id,             NULL                   },
     {    DATA_CMD_INDALA_GET_EMU_ID,              NULL,                      cmd_processor_indala_get_emu_id,             NULL                   },
     {    DATA_CMD_PYRAMID_SET_EMU_ID,             NULL,                      cmd_processor_pyramid_set_emu_id,            NULL                   },
@@ -3802,6 +3962,20 @@ static cmd_data_map_t m_data_cmd_map[] = {
     {    DATA_CMD_FDXB_GET_EMU_ID,                NULL,                      cmd_processor_fdxb_get_emu_id,               NULL                   },
     {    DATA_CMD_AWID_SET_EMU_ID,                NULL,                      cmd_processor_awid_set_emu_id,               NULL                   },
     {    DATA_CMD_AWID_GET_EMU_ID,                NULL,                      cmd_processor_awid_get_emu_id,               NULL                   },
+    {    DATA_CMD_SECURAKEY_SET_EMU_ID,           NULL,                      cmd_processor_securakey_set_emu_id,          NULL                   },
+    {    DATA_CMD_SECURAKEY_GET_EMU_ID,           NULL,                      cmd_processor_securakey_get_emu_id,          NULL                   },
+    {    DATA_CMD_GALLAGHER_SET_EMU_ID,           NULL,                      cmd_processor_gallagher_set_emu_id,          NULL                   },
+    {    DATA_CMD_GALLAGHER_GET_EMU_ID,           NULL,                      cmd_processor_gallagher_get_emu_id,          NULL                   },
+    {    DATA_CMD_PRESCO_SET_EMU_ID,              NULL,                      cmd_processor_presco_set_emu_id,             NULL                   },
+    {    DATA_CMD_PRESCO_GET_EMU_ID,              NULL,                      cmd_processor_presco_get_emu_id,             NULL                   },
+    {    DATA_CMD_VISA2000_SET_EMU_ID,            NULL,                      cmd_processor_visa2000_set_emu_id,           NULL                   },
+    {    DATA_CMD_VISA2000_GET_EMU_ID,            NULL,                      cmd_processor_visa2000_get_emu_id,           NULL                   },
+    {    DATA_CMD_NORALSY_SET_EMU_ID,             NULL,                      cmd_processor_noralsy_set_emu_id,            NULL                   },
+    {    DATA_CMD_NORALSY_GET_EMU_ID,             NULL,                      cmd_processor_noralsy_get_emu_id,            NULL                   },
+    {    DATA_CMD_KERI_SET_EMU_ID,                NULL,                      cmd_processor_keri_set_emu_id,               NULL                   },
+    {    DATA_CMD_KERI_GET_EMU_ID,                NULL,                      cmd_processor_keri_get_emu_id,               NULL                   },
+    {    DATA_CMD_NEXWATCH_SET_EMU_ID,            NULL,                      cmd_processor_nexwatch_set_emu_id,           NULL                   },
+    {    DATA_CMD_NEXWATCH_GET_EMU_ID,            NULL,                      cmd_processor_nexwatch_get_emu_id,           NULL                   },
 
     /* ISO14443-4 T=CL emulation */
 #if defined(PROJECT_CHAMELEON_ULTRA)

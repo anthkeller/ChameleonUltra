@@ -10,6 +10,7 @@
 #include "nrf_soc.h"
 #include "nrfx_lpcomp.h"
 #include "nrfx_pwm.h"
+#include "protocols/ask_protocols.h"
 #include "protocols/awid.h"
 #include "protocols/em410x.h"
 #include "protocols/fdxb.h"
@@ -20,6 +21,7 @@
 #include "protocols/jablotron.h"
 #include "protocols/pac.h"
 #include "protocols/paradox.h"
+#include "protocols/psk_protocols.h"
 #include "protocols/pyramid.h"
 #include "protocols/viking.h"
 #include "syssleep.h"
@@ -380,6 +382,62 @@ int lf_tag_data_loadcb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
         return LF_AWID_TAG_ID_SIZE;
     }
 
+    if (type == TAG_TYPE_SECURAKEY && buffer->length >= LF_SECURAKEY_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = securakey.alloc();
+        m_pwm_seq = securakey.modulator(codec, buffer->buffer);
+        securakey.free(codec);
+        return LF_SECURAKEY_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_GALLAGHER && buffer->length >= LF_GALLAGHER_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = gallagher.alloc();
+        m_pwm_seq = gallagher.modulator(codec, buffer->buffer);
+        gallagher.free(codec);
+        return LF_GALLAGHER_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_PRESCO && buffer->length >= LF_PRESCO_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = presco.alloc();
+        m_pwm_seq = presco.modulator(codec, buffer->buffer);
+        presco.free(codec);
+        return LF_PRESCO_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_VISA2000 && buffer->length >= LF_VISA2000_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = visa2000.alloc();
+        m_pwm_seq = visa2000.modulator(codec, buffer->buffer);
+        visa2000.free(codec);
+        return LF_VISA2000_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_NORALSY && buffer->length >= LF_NORALSY_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = noralsy.alloc();
+        m_pwm_seq = noralsy.modulator(codec, buffer->buffer);
+        noralsy.free(codec);
+        return LF_NORALSY_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_KERI && buffer->length >= LF_KERI_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = keri.alloc();
+        m_pwm_seq = keri.modulator(codec, buffer->buffer);
+        keri.free(codec);
+        return LF_KERI_TAG_ID_SIZE;
+    }
+
+    if (type == TAG_TYPE_NEXWATCH && buffer->length >= LF_NEXWATCH_TAG_ID_SIZE) {
+        m_tag_type = type;
+        void *codec = nexwatch.alloc();
+        m_pwm_seq = nexwatch.modulator(codec, buffer->buffer);
+        nexwatch.free(codec);
+        return LF_NEXWATCH_TAG_ID_SIZE;
+    }
+
     NRF_LOG_ERROR("no valid data exists in buffer for tag type: %d.", type);
     return 0;
 }
@@ -597,6 +655,84 @@ int lf_tag_awid_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer)
 bool lf_tag_awid_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
     uint8_t tag_id[LF_AWID_TAG_ID_SIZE] = {
         0x01, 0x1D, 0xC1, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_securakey_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_SECURAKEY ? LF_SECURAKEY_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_securakey_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_SECURAKEY_TAG_ID_SIZE] = {
+        0x7F, 0xCA, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7B, 0x11, 0xD7, 0x00, 0x00,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_gallagher_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_GALLAGHER ? LF_GALLAGHER_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_gallagher_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_GALLAGHER_TAG_ID_SIZE] = {
+        0x7F, 0xEA, 0x20, 0x55, 0xA8, 0x01, 0x42, 0x90, 0x12, 0x34, 0x56, 0x78,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_presco_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_PRESCO ? LF_PRESCO_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_presco_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_PRESCO_TAG_ID_SIZE] = {
+        0x10, 0xD0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_visa2000_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_VISA2000 ? LF_VISA2000_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_visa2000_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_VISA2000_TAG_ID_SIZE] = {
+        0x56, 0x49, 0x53, 0x32, 0x00, 0x01, 0x23, 0x45, 0x67, 0x00, 0x00, 0x00,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_noralsy_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_NORALSY ? LF_NORALSY_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_noralsy_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_NORALSY_TAG_ID_SIZE] = {
+        0xBB, 0x02, 0x12, 0x34, 0x56, 0x78, 0x20, 0x26, 0x00, 0x00, 0x00, 0x00,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_keri_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_KERI ? LF_KERI_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_keri_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_KERI_TAG_ID_SIZE] = {
+        0xE0, 0x00, 0x00, 0x00, 0x80, 0x12, 0x34, 0x56,
+    };
+    return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
+}
+
+int lf_tag_nexwatch_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer) {
+    return m_tag_type == TAG_TYPE_NEXWATCH ? LF_NEXWATCH_TAG_ID_SIZE : 0;
+}
+
+bool lf_tag_nexwatch_data_factory(uint8_t slot, tag_specific_type_t tag_type) {
+    uint8_t tag_id[LF_NEXWATCH_TAG_ID_SIZE] = {
+        0x56, 0x00, 0x00, 0x00, 0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0,
     };
     return lf_tag_data_factory(slot, tag_type, tag_id, sizeof(tag_id));
 }

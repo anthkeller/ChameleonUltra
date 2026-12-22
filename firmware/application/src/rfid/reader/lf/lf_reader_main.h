@@ -37,6 +37,20 @@ uint8_t scan_fdxb(uint8_t *data);
 uint8_t write_fdxb_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
 uint8_t scan_awid(uint8_t *data);
 uint8_t write_awid_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_securakey(uint8_t *data);
+uint8_t write_securakey_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_gallagher(uint8_t *data);
+uint8_t write_gallagher_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_presco(uint8_t *data);
+uint8_t write_presco_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_visa2000(uint8_t *data);
+uint8_t write_visa2000_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_noralsy(uint8_t *data);
+uint8_t write_noralsy_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_keri(uint8_t *data);
+uint8_t write_keri_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
+uint8_t scan_nexwatch(uint8_t *data);
+uint8_t write_nexwatch_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds, uint8_t old_passwd_count, bool use_passwd);
 #if defined(PROJECT_CHAMELEON_ULTRA)
 uint8_t lf_t55xx_write_block(uint8_t block, uint32_t word, uint32_t passwd, bool use_passwd, bool page1);
 #endif

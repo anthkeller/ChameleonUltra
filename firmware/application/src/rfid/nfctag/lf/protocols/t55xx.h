@@ -110,6 +110,50 @@ extern "C" {
     T5577_MODULATION_FSK2a |      \
     (3 << T5577_MAXBLOCK_SHIFT))
 
+// SecuraKey: Manchester at RF/40, 3 data blocks (96-bit frame).
+#define T5577_SECURAKEY_CONFIG (  \
+    T5577_BITRATE_RF_40 |         \
+    T5577_MODULATION_MANCHESTER | \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
+// Gallagher / Cardax: Manchester at RF/32, 3 data blocks (96-bit frame).
+#define T5577_GALLAGHER_CONFIG (  \
+    T5577_BITRATE_RF_32 |         \
+    T5577_MODULATION_MANCHESTER | \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
+// Presco: Manchester at RF/32, 4 data blocks (128-bit frame).
+#define T5577_PRESCO_CONFIG (     \
+    T5577_BITRATE_RF_32 |         \
+    T5577_MODULATION_MANCHESTER | \
+    (4 << T5577_MAXBLOCK_SHIFT))
+
+// Visa2000: Manchester at RF/64, 3 data blocks (96-bit frame).
+#define T5577_VISA2000_CONFIG (   \
+    T5577_BITRATE_RF_64 |         \
+    T5577_MODULATION_MANCHESTER | \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
+// Noralsy: Manchester at RF/32, 3 data blocks (96-bit frame).
+#define T5577_NORALSY_CONFIG (    \
+    T5577_BITRATE_RF_32 |         \
+    T5577_MODULATION_MANCHESTER | \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
+// Keri MS: PSK1 at RF/32, subcarrier fc/2, 2 data blocks (64-bit frame).
+#define T5577_KERI_CONFIG (       \
+    T5577_BITRATE_RF_32 |         \
+    T5577_MODULATION_PSK1 |       \
+    T5577_PSKCF_RF_2 |            \
+    (2 << T5577_MAXBLOCK_SHIFT))
+
+// NexWatch: PSK1 at RF/32, subcarrier fc/2, 3 data blocks (96-bit frame).
+#define T5577_NEXWATCH_CONFIG (   \
+    T5577_BITRATE_RF_32 |         \
+    T5577_MODULATION_PSK1 |       \
+    T5577_PSKCF_RF_2 |            \
+    (3 << T5577_MAXBLOCK_SHIFT))
+
 #if defined(PROJECT_CHAMELEON_ULTRA)
 void t55xx_write_data(uint32_t passwd, uint32_t *blks, uint8_t blk_count);
 void t55xx_reset_passwd(uint32_t old_passwd, uint32_t new_passwd);

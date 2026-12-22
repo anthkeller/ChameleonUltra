@@ -6,6 +6,7 @@
 #include "hex_utils.h"
 #include "lf_125khz_radio.h"
 #include "lf_reader_data.h"
+#include "protocols/ask_protocols.h"
 #include "protocols/awid.h"
 #include "protocols/em410x.h"
 #include "protocols/fdxb.h"
@@ -17,6 +18,7 @@
 #include "protocols/jablotron.h"
 #include "protocols/pac.h"
 #include "protocols/paradox.h"
+#include "protocols/psk_protocols.h"
 #include "protocols/viking.h"
 #include "protocols/pyramid.h"
 
@@ -338,6 +340,27 @@ uint8_t write_awid_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_pas
     if (blk_count == 0) return STATUS_PAR_ERR;
     return write_t55xx(blks, blk_count, new_passwd, old_passwds, old_passwd_count, use_passwd);
 }
+
+#define DEFINE_LF_SCAN_AND_WRITE(name, read_fn, writer_fn, min_timeout)                                            \
+uint8_t scan_##name(uint8_t *data) {                                                                               \
+    uint32_t timeout = g_timeout_readem_ms > (min_timeout) ? g_timeout_readem_ms : (min_timeout);                  \
+    return read_fn(data, timeout) ? STATUS_LF_TAG_OK : STATUS_LF_TAG_NO_FOUND;                                     \
+}                                                                                                                  \
+uint8_t write_##name##_to_t55xx(uint8_t *data, uint8_t *new_passwd, uint8_t *old_passwds,                          \
+                                uint8_t old_passwd_count, bool use_passwd) {                                       \
+    uint32_t blks[7] = {0x00};                                                                                     \
+    uint8_t blk_count = writer_fn(data, blks);                                                                     \
+    if (blk_count == 0) return STATUS_PAR_ERR;                                                                     \
+    return write_t55xx(blks, blk_count, new_passwd, old_passwds, old_passwd_count, use_passwd);                    \
+}
+
+DEFINE_LF_SCAN_AND_WRITE(securakey, securakey_read, securakey_t55xx_writer, 0)
+DEFINE_LF_SCAN_AND_WRITE(gallagher, gallagher_read, gallagher_t55xx_writer, 0)
+DEFINE_LF_SCAN_AND_WRITE(presco,    presco_read,    presco_t55xx_writer,    0)
+DEFINE_LF_SCAN_AND_WRITE(visa2000,  visa2000_read,  visa2000_t55xx_writer,  0)
+DEFINE_LF_SCAN_AND_WRITE(noralsy,   noralsy_read,   noralsy_t55xx_writer,   0)
+DEFINE_LF_SCAN_AND_WRITE(keri,      keri_read,      keri_t55xx_writer,      INDALA_READ_TIMEOUT_MS)
+DEFINE_LF_SCAN_AND_WRITE(nexwatch,  nexwatch_read,  nexwatch_t55xx_writer,  INDALA_READ_TIMEOUT_MS)
 
 #if defined(PROJECT_CHAMELEON_ULTRA)
 /**

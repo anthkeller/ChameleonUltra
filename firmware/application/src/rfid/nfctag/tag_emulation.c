@@ -9,6 +9,7 @@
 #include "nfc_mf1.h"
 #include "nfc_14a_4.h"
 #include "nfc_desfire.h"
+#include "nfc_mfplus.h"
 #include "nfc_seos.h"
 #include "rgb_marquee.h"
 #include "tag_persistence.h"
@@ -105,6 +106,13 @@ static tag_base_handler_map_t tag_base_map[] = {
     {TAG_SENSE_LF, TAG_TYPE_INDALA,      lf_tag_data_loadcb,           lf_tag_indala_data_savecb,    lf_tag_indala_data_factory,    &m_tag_data_lf},
     {TAG_SENSE_LF, TAG_TYPE_FDXB,        lf_tag_data_loadcb,           lf_tag_fdxb_data_savecb,      lf_tag_fdxb_data_factory,      &m_tag_data_lf},
     {TAG_SENSE_LF, TAG_TYPE_AWID,        lf_tag_data_loadcb,           lf_tag_awid_data_savecb,      lf_tag_awid_data_factory,      &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_SECURAKEY,   lf_tag_data_loadcb,           lf_tag_securakey_data_savecb, lf_tag_securakey_data_factory, &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_GALLAGHER,   lf_tag_data_loadcb,           lf_tag_gallagher_data_savecb, lf_tag_gallagher_data_factory, &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_PRESCO,      lf_tag_data_loadcb,           lf_tag_presco_data_savecb,    lf_tag_presco_data_factory,    &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_VISA2000,    lf_tag_data_loadcb,           lf_tag_visa2000_data_savecb,  lf_tag_visa2000_data_factory,  &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_NORALSY,     lf_tag_data_loadcb,           lf_tag_noralsy_data_savecb,   lf_tag_noralsy_data_factory,   &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_KERI,        lf_tag_data_loadcb,           lf_tag_keri_data_savecb,      lf_tag_keri_data_factory,      &m_tag_data_lf},
+    {TAG_SENSE_LF, TAG_TYPE_NEXWATCH,    lf_tag_data_loadcb,           lf_tag_nexwatch_data_savecb,  lf_tag_nexwatch_data_factory,  &m_tag_data_lf},
     // MF1 tag emulation
     {TAG_SENSE_HF, TAG_TYPE_MIFARE_Mini, nfc_tag_mf1_data_loadcb,      nfc_tag_mf1_data_savecb,      nfc_tag_mf1_data_factory,      &m_tag_data_hf},
     {TAG_SENSE_HF, TAG_TYPE_MIFARE_1024, nfc_tag_mf1_data_loadcb,      nfc_tag_mf1_data_savecb,      nfc_tag_mf1_data_factory,      &m_tag_data_hf},
@@ -121,6 +129,8 @@ static tag_base_handler_map_t tag_base_map[] = {
     {TAG_SENSE_HF, TAG_TYPE_MF0ICU2,     nfc_tag_mf0_ntag_data_loadcb, nfc_tag_mf0_ntag_data_savecb, nfc_tag_mf0_ntag_data_factory, &m_tag_data_hf},
     {TAG_SENSE_HF, TAG_TYPE_MF0UL11,     nfc_tag_mf0_ntag_data_loadcb, nfc_tag_mf0_ntag_data_savecb, nfc_tag_mf0_ntag_data_factory, &m_tag_data_hf},
     {TAG_SENSE_HF, TAG_TYPE_MF0UL21,     nfc_tag_mf0_ntag_data_loadcb, nfc_tag_mf0_ntag_data_savecb, nfc_tag_mf0_ntag_data_factory, &m_tag_data_hf},
+    // MIFARE Plus emulation
+    {TAG_SENSE_HF, TAG_TYPE_MIFARE_PLUS, nfc_tag_mfplus_data_loadcb,   nfc_tag_mfplus_data_savecb,   nfc_tag_mfplus_data_factory,   &m_tag_data_hf},
     // DESFire emulation
     {TAG_SENSE_HF, TAG_TYPE_DESFIRE,     nfc_tag_desfire_data_loadcb,  nfc_tag_desfire_data_savecb,  nfc_tag_desfire_data_factory,  &m_tag_data_hf},
     // ISO14443-4 T=CL emulation

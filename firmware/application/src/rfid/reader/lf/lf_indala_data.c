@@ -35,7 +35,7 @@ static const uint8_t PHASE_ROTATION[] = {
 /* A capture is real time: 4096 samples at 125kHz is about 33ms. */
 #define INDALA_CAPTURE_TIMEOUT_MS (200u + (INDALA_PSK_CAPTURE_SAMPLES / 125u) * 2u)
 
-static int16_t m_samples[INDALA_PSK_CAPTURE_SAMPLES];
+int16_t g_lf_psk_samples[INDALA_PSK_CAPTURE_SAMPLES];
 
 /*
  * Read an Indala-64 frame. Returns the 8-byte raw frame in `data`.
@@ -64,7 +64,7 @@ bool indala_read(uint8_t *data, uint32_t timeout_ms) {
                 break;
             }
             size_t got = 0;
-            if (!raw_read_samples(m_samples, INDALA_PSK_CAPTURE_SAMPLES,
+            if (!raw_read_samples(g_lf_psk_samples, INDALA_PSK_CAPTURE_SAMPLES,
                                   INDALA_CAPTURE_TIMEOUT_MS, &got)) {
                 continue;
             }
@@ -74,7 +74,7 @@ bool indala_read(uint8_t *data, uint32_t timeout_ms) {
             if (lf_capture_dropped() != 0) {
                 continue;
             }
-            if (!indala_psk_decode(m_samples, got, &res)) {
+            if (!indala_psk_decode(g_lf_psk_samples, got, &res)) {
                 continue;
             }
             if (have_prev && memcmp(prev, res.id, sizeof(res.id)) == 0) {

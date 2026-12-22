@@ -41,15 +41,20 @@ typedef enum {
     TAG_TYPE_EM410X_ELECTRA,
     // FDX-B
     TAG_TYPE_FDXB = 110,
-    // securakey
-    // gallagher
+    // SecuraKey
+    TAG_TYPE_SECURAKEY = 120,
+    // Gallagher
+    TAG_TYPE_GALLAGHER = 130,
     // PAC/Stanley
     TAG_TYPE_PAC = 150,
     // Presco
+    TAG_TYPE_PRESCO = 155,
     // Visa2000
+    TAG_TYPE_VISA2000 = 160,
     // Viking
     TAG_TYPE_VIKING = 170,
     // Noralsy
+    TAG_TYPE_NORALSY = 175,
     // Jablotron
     TAG_TYPE_JABLOTRON = 180,
 
@@ -65,7 +70,9 @@ typedef enum {
     //////// PSK Tag-Talk-First   300
     TAG_TYPE_INDALA = 300,
     // Keri
+    TAG_TYPE_KERI = 305,
     // NexWatch
+    TAG_TYPE_NEXWATCH = 308,
     TAG_TYPE_IDTECK = 310,
 
     //////// Reader-Talk-First    400
@@ -92,6 +99,7 @@ typedef enum {
     TAG_TYPE_NTAG_210,
     TAG_TYPE_NTAG_212,
     // MIFARE Plus series        1200
+    TAG_TYPE_MIFARE_PLUS = 1200,
     // DESFire series            1300
     TAG_TYPE_DESFIRE = 1300,
 
@@ -117,22 +125,22 @@ typedef enum {
     }
 
 #define TAG_SPECIFIC_TYPE_LF_VALUES \
-    TAG_TYPE_EM410X, TAG_TYPE_EM410X_ELECTRA, TAG_TYPE_FDXB, TAG_TYPE_PAC, TAG_TYPE_HID_PROX, TAG_TYPE_IOPROX, TAG_TYPE_FARPOINTE_PYRAMID, TAG_TYPE_PARADOX, TAG_TYPE_AWID, TAG_TYPE_VIKING, TAG_TYPE_JABLOTRON, TAG_TYPE_IDTECK, \
-    TAG_TYPE_INDALA
+    TAG_TYPE_EM410X, TAG_TYPE_EM410X_ELECTRA, TAG_TYPE_FDXB, TAG_TYPE_SECURAKEY, TAG_TYPE_GALLAGHER, TAG_TYPE_PAC, TAG_TYPE_PRESCO, TAG_TYPE_VISA2000, TAG_TYPE_HID_PROX, TAG_TYPE_IOPROX, TAG_TYPE_FARPOINTE_PYRAMID, TAG_TYPE_PARADOX, TAG_TYPE_AWID, TAG_TYPE_VIKING, TAG_TYPE_NORALSY, TAG_TYPE_JABLOTRON, TAG_TYPE_IDTECK, \
+    TAG_TYPE_INDALA, TAG_TYPE_KERI, TAG_TYPE_NEXWATCH
 
 // Tag types that use PSK1 modulation for emulation. These require the PWM
 // base clock to be set to 1MHz (see lf_tag_em.c pwm_init) so the 16us
 // subcarrier period can be expressed with a counter_top valid under the
 // nRF52 PWM spec. Legacy ASK/FSK types keep the default 125kHz base.
-#define IS_PSK1_TYPE(t) ((t) == TAG_TYPE_IDTECK || (t) == TAG_TYPE_INDALA)
+#define IS_PSK1_TYPE(t) ((t) == TAG_TYPE_IDTECK || (t) == TAG_TYPE_INDALA || (t) == TAG_TYPE_KERI || (t) == TAG_TYPE_NEXWATCH)
 
 #define TAG_SPECIFIC_TYPE_HF_VALUES                                   \
     TAG_TYPE_MIFARE_Mini, TAG_TYPE_MIFARE_1024, TAG_TYPE_MIFARE_2048, \
         TAG_TYPE_MIFARE_4096, TAG_TYPE_NTAG_213, TAG_TYPE_NTAG_215,   \
         TAG_TYPE_NTAG_216, TAG_TYPE_MF0ICU1, TAG_TYPE_MF0ICU2,        \
         TAG_TYPE_MF0UL11, TAG_TYPE_MF0UL21, TAG_TYPE_NTAG_210,        \
-        TAG_TYPE_NTAG_212, TAG_TYPE_DESFIRE, TAG_TYPE_HF14A_4,        \
-        TAG_TYPE_SEOS
+        TAG_TYPE_NTAG_212, TAG_TYPE_MIFARE_PLUS, TAG_TYPE_DESFIRE,    \
+        TAG_TYPE_HF14A_4, TAG_TYPE_SEOS
 
 typedef struct {
     tag_specific_type_t tag_hf;

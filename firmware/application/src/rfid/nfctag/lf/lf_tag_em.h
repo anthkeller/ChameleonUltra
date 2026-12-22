@@ -18,6 +18,13 @@
 #define LF_INDALA_TAG_ID_SIZE 8
 #define LF_FDXB_TAG_ID_SIZE 11
 #define LF_AWID_TAG_ID_SIZE 12
+#define LF_SECURAKEY_TAG_ID_SIZE 12
+#define LF_GALLAGHER_TAG_ID_SIZE 12
+#define LF_PRESCO_TAG_ID_SIZE 16
+#define LF_VISA2000_TAG_ID_SIZE 12
+#define LF_NORALSY_TAG_ID_SIZE 12
+#define LF_KERI_TAG_ID_SIZE 8
+#define LF_NEXWATCH_TAG_ID_SIZE 12
 
 void lf_tag_125khz_sense_switch(bool enable);
 int lf_tag_data_loadcb(tag_specific_type_t type, tag_data_buffer_t *buffer);
@@ -45,4 +52,18 @@ int lf_tag_fdxb_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer)
 bool lf_tag_fdxb_data_factory(uint8_t slot, tag_specific_type_t tag_type);
 int lf_tag_awid_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
 bool lf_tag_awid_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_securakey_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_securakey_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_gallagher_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_gallagher_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_presco_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_presco_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_visa2000_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_visa2000_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_noralsy_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_noralsy_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_keri_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_keri_data_factory(uint8_t slot, tag_specific_type_t tag_type);
+int lf_tag_nexwatch_data_savecb(tag_specific_type_t type, tag_data_buffer_t *buffer);
+bool lf_tag_nexwatch_data_factory(uint8_t slot, tag_specific_type_t tag_type);
 bool is_lf_field_exists(void);
